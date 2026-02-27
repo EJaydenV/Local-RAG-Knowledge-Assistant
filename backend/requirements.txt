@@ -1,0 +1,29 @@
+# Web framework
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.12
+
+# Data validation & settings
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# Embeddings
+sentence-transformers==3.3.1
+
+# Vector search
+faiss-cpu==1.9.0
+
+# PDF parsing
+pdfplumber==0.11.4
+
+# HTTP client (Ollama API calls)
+httpx==0.28.1
+
+# Numerical
+numpy==1.26.4
+
+# Structured logging
+structlog==24.4.0
+
+# Async file I/O
+aiofiles==24.1.0
