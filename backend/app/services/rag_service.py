@@ -20,12 +20,6 @@ from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-_NO_CONTEXT_ANSWER = (
-    "I couldn't find relevant information in the knowledge base to answer your question. "
-    "Please upload documents that cover the topic you're asking about."
-)
-
-
 class RAGService:
     """
     Thin orchestration layer that wires retrieval and generation together.
@@ -69,15 +63,11 @@ class RAGService:
         )
 
         # ── Stage 2: Generation ───────────────────────────────────────
-        if not chunks:
-            answer_text = _NO_CONTEXT_ANSWER
-            gen_ms = 0.0
-        else:
-            answer_text, gen_ms = await self.generation.generate(
-                question=request.question,
-                context_chunks=[c.content for c in chunks],
-                model=request.model,
-            )
+        answer_text, gen_ms = await self.generation.generate(
+            question=request.question,
+            context_chunks=[c.content for c in chunks],
+            model=request.model,
+        )
 
         total_ms = (time.perf_counter() - t_total) * 1000
         model_used = request.model or self.settings.OLLAMA_MODEL

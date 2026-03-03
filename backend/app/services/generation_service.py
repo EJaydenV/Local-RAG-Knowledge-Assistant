@@ -28,12 +28,25 @@ _SYSTEM_INSTRUCTION = (
     "Keep answers concise, accurate, and well-structured."
 )
 
+_SYSTEM_INSTRUCTION_NO_CONTEXT = (
+    "You are a helpful, friendly assistant. "
+    "Answer the user's question using your general knowledge. "
+    "Keep answers concise and accurate."
+)
+
 _PROMPT_TEMPLATE = """\
 {system_instruction}
 
 === RETRIEVED CONTEXT ===
 {context}
 === END CONTEXT ===
+
+Question: {question}
+
+Answer:"""
+
+_PROMPT_TEMPLATE_NO_CONTEXT = """\
+{system_instruction}
 
 Question: {question}
 
@@ -65,12 +78,18 @@ class GenerationService:
             RuntimeError: If Ollama is unreachable or returns an error.
         """
         model = model or self.default_model
-        context = self._format_context(context_chunks)
-        prompt = _PROMPT_TEMPLATE.format(
-            system_instruction=_SYSTEM_INSTRUCTION,
-            context=context,
-            question=question,
-        )
+        if context_chunks:
+            context = self._format_context(context_chunks)
+            prompt = _PROMPT_TEMPLATE.format(
+                system_instruction=_SYSTEM_INSTRUCTION,
+                context=context,
+                question=question,
+            )
+        else:
+            prompt = _PROMPT_TEMPLATE_NO_CONTEXT.format(
+                system_instruction=_SYSTEM_INSTRUCTION_NO_CONTEXT,
+                question=question,
+            )
 
         payload = {
             "model": model,
