@@ -38,6 +38,13 @@ export async function queryKnowledgeBase(payload) {
   return data
 }
 
+// ── Text ingestion ───────────────────────────────────────────────────
+
+export async function ingestText(text, docName) {
+  const { data } = await http.post('/text/ingest', { text, doc_name: docName })
+  return data
+}
+
 // ── Health ───────────────────────────────────────────────────────────
 
 export async function getHealth() {

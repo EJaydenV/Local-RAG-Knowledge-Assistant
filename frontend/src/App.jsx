@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { ChatInterface } from './components/ChatInterface'
+import { SettingsPage } from './components/SettingsPage'
 import { useHealth } from './hooks/useHealth'
 import { useDocuments } from './hooks/useDocuments'
 import { useChat } from './hooks/useChat'
 
 export default function App() {
   const [selectedModel, setSelectedModel] = useState('')
+  const [view, setView] = useState('chat') // 'chat' | 'settings'
 
   const health = useHealth()
   const docs = useDocuments()
@@ -26,16 +28,28 @@ export default function App() {
         docs={docs}
         selectedModel={selectedModel}
         onModelChange={setSelectedModel}
+        onNavigate={setView}
       />
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <ChatInterface
-          messages={chat.messages}
-          loading={chat.loading}
-          error={chat.error}
-          onSend={chat.sendMessage}
-          onClear={chat.clearChat}
-          hasDocuments={docs.documents.length > 0}
-        />
+        {view === 'settings' ? (
+          <SettingsPage
+            health={health.data}
+            docs={docs}
+            selectedModel={selectedModel}
+            onModelChange={setSelectedModel}
+            onBack={() => setView('chat')}
+          />
+        ) : (
+          <ChatInterface
+            messages={chat.messages}
+            loading={chat.loading}
+            error={chat.error}
+            onSend={chat.sendMessage}
+            onClear={chat.clearChat}
+            hasDocuments={docs.documents.length > 0}
+            onUpload={docs.upload}
+          />
+        )}
       </main>
     </div>
   )

@@ -1,14 +1,11 @@
-import { Brain, Wifi, WifiOff, Layers } from 'lucide-react'
+import { Brain, Wifi, WifiOff, Layers, Settings } from 'lucide-react'
 import { DocumentUpload } from './DocumentUpload'
-import { DocumentList } from './DocumentList'
 import { ModelSelector } from './ModelSelector'
 
 function StatusDot({ ok }) {
   return (
     <span
-      className={`inline-block w-2 h-2 rounded-full ${
-        ok ? 'bg-emerald-400' : 'bg-red-400'
-      }`}
+      className={`inline-block w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-red-400'}`}
     />
   )
 }
@@ -21,11 +18,11 @@ function SectionTitle({ children }) {
   )
 }
 
-export function Sidebar({ health, docs, selectedModel, onModelChange }) {
+export function Sidebar({ health, docs, selectedModel, onModelChange, onNavigate }) {
   const ollamaOk = health?.ollama_connected ?? false
 
   return (
-    <aside className="w-72 shrink-0 flex flex-col bg-slate-900 border-r border-slate-700/60 overflow-y-auto">
+    <aside className="w-64 shrink-0 flex flex-col bg-slate-900 border-r border-slate-700/60">
       {/* Logo */}
       <div className="px-4 pt-5 pb-4 border-b border-slate-700/60">
         <div className="flex items-center gap-2.5">
@@ -43,7 +40,9 @@ export function Sidebar({ health, docs, selectedModel, onModelChange }) {
       <div className="px-4 py-3 border-b border-slate-700/60 space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400 flex items-center gap-1.5">
-            {ollamaOk ? <Wifi size={12} className="text-emerald-400" /> : <WifiOff size={12} className="text-red-400" />}
+            {ollamaOk
+              ? <Wifi size={12} className="text-emerald-400" />
+              : <WifiOff size={12} className="text-red-400" />}
             Ollama
           </span>
           <span className={`text-[11px] font-medium ${ollamaOk ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -91,15 +90,18 @@ export function Sidebar({ health, docs, selectedModel, onModelChange }) {
         )}
       </div>
 
-      {/* Document list */}
-      <div className="px-4 py-4 flex-1">
-        <SectionTitle>
-          Knowledge Base{' '}
-          {docs.documents.length > 0 && (
-            <span className="text-slate-600 normal-case">({docs.documents.length})</span>
-          )}
-        </SectionTitle>
-        <DocumentList documents={docs.documents} onRemove={docs.remove} />
+      {/* Spacer */}
+      <div className="flex-1" />
+
+      {/* Settings nav */}
+      <div className="px-4 py-4 border-t border-slate-700/60">
+        <button
+          onClick={() => onNavigate('settings')}
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors text-sm"
+        >
+          <Settings size={15} />
+          Settings &amp; Knowledge Base
+        </button>
       </div>
 
       {/* Footer */}

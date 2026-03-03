@@ -38,3 +38,8 @@ class DocumentListResponse(BaseModel):
 class DeleteResponse(BaseModel):
     document_id: str
     message: str
+
+
+class TextIngestionRequest(BaseModel):
+    text: str = Field(..., min_length=1, description="Raw text to ingest into the knowledge base")
+    doc_name: str | None = Field(default=None, description="Optional label for this text")

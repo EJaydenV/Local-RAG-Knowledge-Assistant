@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Send, Trash2, BookOpen } from 'lucide-react'
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { Send, Trash2, BookOpen, Sparkles, Upload } from 'lucide-react'
 import { MessageBubble } from './MessageBubble'
+import { LearnInput } from './LearnInput'
 
 function TypingIndicator() {
   return (
@@ -27,22 +28,35 @@ function EmptyState({ hasDocuments }) {
       </div>
       <div>
         <h2 className="text-lg font-semibold text-slate-200 mb-1">
-          {hasDocuments ? 'Ask a question' : 'No documents indexed yet'}
+          {hasDocuments ? 'Ask a question' : 'Ready to learn'}
         </h2>
         <p className="text-sm text-slate-500 max-w-xs">
           {hasDocuments
-            ? 'Type your question below. The assistant will answer using only your uploaded documents.'
-            : 'Upload PDF or TXT files in the sidebar to build your knowledge base.'}
+            ? 'Ask anything. Drop files here, or use the Teach button to paste text.'
+            : 'Upload PDF or TXT files in the sidebar, or click Teach to paste text directly.'}
         </p>
       </div>
     </div>
   )
 }
 
-export function ChatInterface({ messages, loading, onSend, onClear, hasDocuments }) {
+function DragOverlay() {
+  return (
+    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-900/90 border-2 border-dashed border-sky-500 rounded-xl pointer-events-none">
+      <Upload size={36} className="text-sky-400 mb-3" />
+      <p className="text-sky-400 font-semibold text-base">Drop to upload</p>
+      <p className="text-slate-400 text-sm mt-1">PDF or TXT files</p>
+    </div>
+  )
+}
+
+export function ChatInterface({ messages, loading, onSend, onClear, hasDocuments, onUpload }) {
   const [input, setInput] = useState('')
+  const [showLearn, setShowLearn] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const bottomRef = useRef(null)
   const textareaRef = useRef(null)
+  const dragCounterRef = useRef(0)
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -64,10 +78,45 @@ export function ChatInterface({ messages, loading, onSend, onClear, hasDocuments
     }
   }
 
+  // Drag-and-drop file upload on chat area
+  const handleDragEnter = useCallback((e) => {
+    e.preventDefault()
+    dragCounterRef.current += 1
+    if (e.dataTransfer.types.includes('Files')) setIsDragging(true)
+  }, [])
+
+  const handleDragLeave = useCallback((e) => {
+    e.preventDefault()
+    dragCounterRef.current -= 1
+    if (dragCounterRef.current === 0) setIsDragging(false)
+  }, [])
+
+  const handleDragOver = useCallback((e) => {
+    e.preventDefault()
+  }, [])
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault()
+    dragCounterRef.current = 0
+    setIsDragging(false)
+    const files = Array.from(e.dataTransfer.files).filter(
+      (f) => f.type === 'application/pdf' || f.name.endsWith('.txt')
+    )
+    files.forEach((f) => onUpload?.(f))
+  }, [onUpload])
+
   return (
-    <div className="flex flex-col h-full">
+    <div
+      className="flex flex-col h-full relative"
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      {isDragging && <DragOverlay />}
+
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-slate-700/60 bg-slate-900/80 backdrop-blur">
+      <div className="flex items-center justify-between px-6 py-3 border-b border-slate-700/60 bg-slate-900/80 backdrop-blur shrink-0">
         <h1 className="text-base font-semibold text-slate-200 tracking-tight">
           Knowledge Assistant
         </h1>
@@ -93,38 +142,56 @@ export function ChatInterface({ messages, loading, onSend, onClear, hasDocuments
         <div ref={bottomRef} />
       </div>
 
+      {/* Teach panel (slides in above input) */}
+      {showLearn && (
+        <LearnInput
+          onClose={() => setShowLearn(false)}
+          onLearned={() => {}}
+        />
+      )}
+
       {/* Input area */}
-      <div className="border-t border-slate-700/60 px-4 py-4 bg-slate-900/80 backdrop-blur">
-        <div className="flex gap-3 items-end max-w-4xl mx-auto">
+      <div className="border-t border-slate-700/60 px-4 py-4 bg-slate-900/80 backdrop-blur shrink-0">
+        <div className="flex gap-2 items-end max-w-4xl mx-auto">
+          {/* Teach toggle */}
+          <button
+            onClick={() => setShowLearn((s) => !s)}
+            title="Teach the assistant"
+            className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+              showLearn
+                ? 'bg-sky-600 text-white'
+                : 'bg-slate-800 text-slate-400 hover:text-sky-400 hover:bg-slate-700 border border-slate-700'
+            }`}
+          >
+            <Sparkles size={15} />
+          </button>
+
           <textarea
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKey}
-            placeholder={
-              hasDocuments
-                ? 'Ask a question… (Enter to send, Shift+Enter for newline)'
-                : 'Upload documents first to enable querying…'
-            }
+            placeholder="Ask a question… (Enter to send, Shift+Enter for newline)"
             disabled={loading}
             rows={1}
             className="flex-1 resize-none bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500/60 focus:ring-1 focus:ring-sky-500/30 disabled:opacity-50 transition-colors leading-relaxed overflow-y-auto max-h-36"
-            style={{ minHeight: '48px' }}
+            style={{ minHeight: '44px' }}
             onInput={(e) => {
               e.target.style.height = 'auto'
               e.target.style.height = Math.min(e.target.scrollHeight, 144) + 'px'
             }}
           />
+
           <button
             onClick={handleSend}
             disabled={!input.trim() || loading}
-            className="shrink-0 w-11 h-11 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:bg-slate-700 disabled:text-slate-500 text-white flex items-center justify-center transition-colors shadow"
+            className="shrink-0 w-10 h-10 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:bg-slate-700 disabled:text-slate-500 text-white flex items-center justify-center transition-colors shadow"
           >
-            <Send size={16} />
+            <Send size={15} />
           </button>
         </div>
         <p className="text-center text-[10px] text-slate-600 mt-2">
-          Answers grounded in your documents · Fully offline · No data leaves your machine
+          Drop files anywhere · Use ✦ to teach · Fully offline
         </p>
       </div>
     </div>

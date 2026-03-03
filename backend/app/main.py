@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import documents, health, query
+from app.routers import documents, health, query, text
 from app.services.embedding_service import EmbeddingService
 from app.services.generation_service import GenerationService
 from app.services.ingestion_service import IngestionService
@@ -91,3 +91,4 @@ app.add_middleware(
 app.include_router(health.router, prefix="/api/v1", tags=["health"])
 app.include_router(documents.router, prefix="/api/v1/documents", tags=["documents"])
 app.include_router(query.router, prefix="/api/v1/query", tags=["query"])
+app.include_router(text.router, prefix="/api/v1/text", tags=["text"])
